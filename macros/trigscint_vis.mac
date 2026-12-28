@@ -3,9 +3,13 @@
 
 # This is the current working geometry
 #/remoll/geometry/setfile geometry/trigscint/scintillatordesign_only.gdml
+
+/remoll/geometry/setfile geometry/trigscint/scintillatordesign_wls_oneside.gdml
+
+#/remoll/geometry/setfile geometry/trigscint/aps2022geometry_lg.gdml
 ####current complete model 
-/remoll/geometry/setfile geometry/trigscint/ScintDetector_world.gdml
-/remoll/parallel/setfile
+#/remoll/geometry/setfile geometry/trigscint/ScintDetector_world.gdml
+#/remoll/parallel/setfile
 #/remoll/geometry/setfile geometry/trigscint/original/ScintDetector_world.gdml
 
 ###Afeez latest light guide design 

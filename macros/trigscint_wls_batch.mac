@@ -1,17 +1,19 @@
-/remoll/physlist/optical/enable
- 
-#/remoll/geometry/setfile geometry/trigscint/scintillatordesign_only.gdml
-#/remoll/setgeofile geometry/trigscint/scintillatordesign_only.gdml
-#/remoll/geometry/setfile geometry/trigscint/ScintDetector_world.gdml
-#My most recent model
+/vis/open OGL 600x600-0+0
+
 /remoll/geometry/setfile geometry/trigscint/ScintDetector_world.gdml
-###Afeez's geometry
-####/remoll/geometry/setfile geometry/trigscint/Afeez_WLS/ScintDetector_WLS_world.gdml
-#/remoll/physlist/register QGSP_BERT_HP
+/remoll/geometry/overlapcheck true 
+
+/remoll/physlist/optical/enable 
+
 /run/initialize
 
-/remoll/SD/disable_all
+/vis/scene/create
+/vis/scene/add/volume
+/vis/drawVolume
 
+/vis/scene/add/trajectories
+
+/remoll/SD/disable_all
 /remoll/SD/enable 1001
 /remoll/SD/detect opticalphoton 1001
 
@@ -36,7 +38,6 @@
 /remoll/SD/enable 1008
 /remoll/SD/detect opticalphoton 1008
 
-
 /remoll/SD/enable 1009
 /remoll/SD/detect opticalphoton 1009
 
@@ -55,25 +56,74 @@
 /remoll/SD/enable 1014
 /remoll/SD/detect opticalphoton 1014
 
+/remoll/SD/enable 1015
+/remoll/SD/detect opticalphoton 1015
+
+/remoll/SD/enable 1016
+/remoll/SD/detect opticalphoton 1016
+
+/remoll/SD/enable 1017
+/remoll/SD/detect opticalphoton 1017
+
+/remoll/SD/enable 1018
+/remoll/SD/detect opticalphoton 1018
+
+/remoll/SD/enable 1019
+/remoll/SD/detect opticalphoton 1019
+
+/remoll/SD/enable 1020
+/remoll/SD/detect opticalphoton 1020
+
+/remoll/SD/enable 1021
+/remoll/SD/detect opticalphoton 1021
+
+/remoll/SD/enable 1022
+/remoll/SD/detect opticalphoton 1022
+
+/remoll/SD/enable 1023
+/remoll/SD/detect opticalphoton 1023
+
+/remoll/SD/enable 1024
+/remoll/SD/detect opticalphoton 1024
+
+/remoll/SD/enable 1025
+/remoll/SD/detect opticalphoton 1025
+
+/remoll/SD/enable 1026
+/remoll/SD/detect opticalphoton 1026
+
+/remoll/SD/enable 1027
+/remoll/SD/detect opticalphoton 1027
+
+/remoll/SD/enable 1028
+/remoll/SD/detect opticalphoton 1028
+
+/remoll/SD/enable 1029
+/remoll/SD/detect opticalphoton 1029
+
+/remoll/SD/enable 1030
+/remoll/SD/detect opticalphoton 1030
+
+/remoll/SD/enable 1031
+/remoll/SD/detect opticalphoton 1031
+
+/remoll/SD/enable 1032
+/remoll/SD/detect opticalphoton 1032
 
 /remoll/SD/enable 10000
 /remoll/SD/detect boundaryhits 10000
 
 /remoll/evgen/set external
-#/remoll/evgen/copyRate 1
-/remoll/evgen/external/startEvent 0
 
-##/remoll/evgen/external/file analysis/trigscint/o_remollSkimTree_fullactivearea_24838.root 
-##o_remollSkimTree_inner_24838.root
-##/remoll/evgen/external/file analysis/trigscint/o_remollSkimTree_edges_24838.root
-##straight tracks with Moller electrons
-##/remoll/evgen/external/file analysis/trigscint/o_remollSkimTree__fullactivearea_straightTracks_24838.root
-##straight tracks with Moller electrons and incident on active area bigger than the scintillator
+/remoll/evgen/external/startEvent 0
+ 
 /remoll/evgen/external/file analysis/trigscint/o_remollSkimTree_largearea_straightTracks_24838.root
 /remoll/evgen/external/detid 28
-#/remoll/evgen/external/zOffset -21900
-#/remoll/filename o_trigscint_Afeez_mylar_wls_3k.root
-/remoll/filename /volatile/halla/moller12gev/rakithab/trigscint/rootfiles/o_trigscint_wrapped_straightTracks_largearea_1000_1.root
 
-#/run/beamOn 24838
-/run/beamOn 1000
+#/remoll/filename Afeez_trig_8wlsdesign_GroundScint.root
+
+/remoll/filename TrigScintdes1_8EquiDistFib_5000run2.root
+
+/remoll/filename testwls.root
+
+#/run/beamOn 2

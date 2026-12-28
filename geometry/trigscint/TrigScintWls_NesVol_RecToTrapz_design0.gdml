@@ -1,0 +1,862 @@
+<?xml version ="1.0" encoding = "UTF-8" ?>
+
+<!DOCTYPE gdml[
+<!ENTITY materials SYSTEM "trigscintMaterials.xml">
+<!ENTITY matrices SYSTEM "trigscintMatrices.xml">
+]>
+
+<gdml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://service-spi.web.cern.ch/service-spi/app/releases/GDML/schema/gdml.xsd">
+
+  <define>
+    <!-- For enclosing volumes we merely scale up the actual volume by a small factor. -->
+    <constant name="SCALE" value="0.1"/>
+    <constant name="SCALE_UP" value="1.0+SCALE"/>
+    <constant name="SCALE_DOWN" value="1.0-SCALE"/>
+    <!-- Use this factor to control the area of the scint plane det size -->
+    <constant name="scint_fudicial_acceptance" value="0.999"/>
+
+    <!-- Common thicknesses of aluminized mylar foils are:
+         5 mil = 0.125 mm,
+         2 mil = 0.05 mm.
+    -->
+
+    <quantity name="scint_height" type="length" value="502.6" unit="mm"/>
+    <quantity name="scint_bottom_width" type="length" value="298.2" unit="mm"/>
+    <quantity name="scint_thickness" type="length" value="10" unit="mm"/>
+    <quantity name="front_SD_thickness" type="length" value="0.01" unit="mm"/>
+    <quantity name="mylar_thickness" type="length" value="0.05" unit="mm"/>
+    <quantity name="air_gap" type="length" value="0.025" unit="mm"/>
+    <quantity name="groove_thickness" type="length" value="1.3" unit="mm"/>
+    <quantity name="groove_separation" type="length" value="50" unit="mm"/>
+    <quantity name="groove_depth" type="length" value="1.3" unit="mm"/>
+    <quantity name="scint_top_width_div" type="length" value="526/9" unit="mm"/>
+    
+    <quantity name="scint_top_width" type="length" value="534.9" unit="mm"/>
+
+    <quantity name="inner_scint_width" type="length" value="6" unit="mm"/>
+
+    <quantity name="nested_scint_width" type="length" value="1.5" unit="mm"/>
+    <quantity name="nested_scint_thickness" type="length" value="1.5" unit="mm"/>
+
+    <quantity name="scint_curvature" type="length" value="635" unit="mm"/>
+    <quantity name="lguide_height" type="length" value="7" unit="mm"/>
+    <quantity name="location_curved_disk_from_scint_bottom" value="614.512" unit="mm"/>
+
+    <quantity name="WLS_length_extend" type="length" value="2" unit="mm"/>
+    <quantity name="WLS_length" type="length" value="scint_height + WLS_length_extend" unit="mm"/>
+    <quantity name="Fiber_rmin" type="length" value="0.0" unit="mm"/>
+    <quantity name="Fiber_rmax" type="length" value="1.0" unit="mm"/>
+    <quantity name="Clad1_rmin" type="length" value="0.0" unit="mm"/>
+    <quantity name="Clad1_rmax" type="length" value="(Fiber_rmax + 0.015*Fiber_rmax)" unit="mm"/>
+    <quantity name="Clad2_rmin" type="length" value="0.0" unit="mm"/>
+    <quantity name="Clad2_rmax" type="length" value="(Clad1_rmax + 0.015*Fiber_rmax)" unit="mm"/>
+
+    <quantity name="WLS_det_thickness" type="length" value="10" unit="mm"/>
+    
+    <quantity name="epsilon" type="length" value="0.01" unit="mm"/>
+    
+       
+    <quantity name="clearance" type="length" value="1.0" unit="mm"/>
+    <quantity name="WLS_length_new" type="length" value="scint_height - 2*clearance" unit="mm"/>
+    
+    <!-- Fibers/nested slabs rotations definitions -->
+    <rotation name="rotY_A" unit="deg" y="-13.250" x="180"/>
+    <rotation name="rotY_B" unit="deg" y="-9.548" x="180"/>
+<rotation name="rotY_C" unit="deg" y="-5.763" x="180"/>
+<rotation name="rotY_D" unit="deg" y="-1.927" x="180"/>
+<rotation name="rotY_E" unit="deg" y="1.927" x="180"/>
+<rotation name="rotY_F" unit="deg" y="5.763" x="180"/>
+<rotation name="rotY_G" unit="deg" y="9.548" x="180"/>
+<rotation name="rotY_H" unit="deg" y="13.250" x="180"/>
+
+<!-- Fibers PMTs rotation definitions -->
+<rotation name="rotpmt_A" unit="deg" x="180"/>
+
+<constant name="theta_A" value="-13.250"/>  <!-- degrees -->
+<constant name="delta_end" value="WLS_length/2 + WLS_det_thickness/2"/>
+
+<constant name="theta_D" value="-1.927"/>  <!-- degrees -->
+
+
+    &matrices;
+  </define>
+
+  &materials;
+
+  <solids>
+
+    <!-- X is in azimuthal direction -->
+    <!-- Y is in downstream beam direction -->
+    <!-- Z is in the radial outward direction -->
+
+    <box name="world_solid" x="5000" y="5000" z="200" lunit="mm"/>
+    
+    <!--Create the trapezoidal scintillator -->
+    <trd name = "scint_base_sol"  x1="scint_bottom_width" x2="scint_top_width" y1="scint_thickness" y2="scint_thickness" z="scint_height" lunit= "mm"/>
+    
+    <!--Create the scintillator front sens det -->
+    <trd name = "scint_front_sens_sol"  x1="scint_bottom_width*scint_fudicial_acceptance" x2="scint_top_width*scint_fudicial_acceptance" y1="0.01" y2="0.01"     z="scint_height*scint_fudicial_acceptance" lunit= "mm"/>
+
+    <!-- Defining a box like simple scintillator -->
+    <box name="scint_base" x="2*scint_bottom_width" y="scint_thickness" z="scint_height" lunit="mm"/>
+    <box name="scint_nested" x="nested_scint_width" y="nested_scint_thickness" z="scint_height" lunit="mm"/>
+
+
+    <!-- Groove Definition -->
+    <box name="groove_sol" x="groove_thickness" y="groove_depth" z="scint_height" lunit="mm"/>
+
+    <!-- Subtraction of groove from nested scintillator:
+         Use epsilon to keep groove fully contained inside nested slab -->
+    <subtraction name="NestedScint_wit_groove">
+      <first ref="scint_nested"/>
+      <second ref="groove_sol"/>
+      <position name="scint_groove_pos_in_nested"
+                x="0"
+                y="nested_scint_thickness/2 - groove_depth/2 - epsilon"
+                z="0"/>
+    </subtraction>
+
+  <tube name = "scint_bottom_curve" rmin="0" rmax="scint_curvature" z="20" deltaphi="6.28318530718" startphi="0" aunit="rad" lunit= "mm"/>
+  
+    <!-- This subtraction creates a curved bottom for the scintillator by subtracting the disk shape from the scintillator solid -->
+    <subtraction name="scint_sol_bottom_curved">
+    <first ref="scint_base_sol"/>
+    <second ref="scint_bottom_curve"/>
+    <position name="scint_sol_bottom_curved_solid_subtraction_position1"
+	      x="0.0"
+	      y="0.0"
+	      z="-scint_height/2 - 614.512"/><!-- 614.512 distance to radius of curvature -->
+    <rotation name ="scint_sol_bottom_curved_solid_subtraction_rot1" unit="deg" x="90"/>
+    </subtraction>
+  
+     <!-- To create a wrapping for the scintillator with  mylar_thickness we first create a solid-->
+    <trd name = "scint_sol_mylar_1"  x1="scint_bottom_width + mylar_thickness" x2="scint_top_width + mylar_thickness" y1="scint_thickness + mylar_thickness + air_gap" y2="scint_thickness + mylar_thickness + air_gap" z="scint_height + mylar_thickness + air_gap" lunit= "mm"/>
+
+    <trd name = "scint_sol_mylar_1_1"  x1="scint_bottom_width" x2="scint_top_width" y1="scint_thickness + air_gap" y2="scint_thickness + air_gap" z="scint_height + air_gap + 2*mylar_thickness" lunit= "mm"/>
+
+    <trd name = "scaled_scint_sol_mylar_1"  x1="SCALE_UP*(scint_bottom_width + mylar_thickness + air_gap)" x2="SCALE_UP*(scint_top_width+mylar_thickness + air_gap)" y1="SCALE_UP*(scint_thickness + mylar_thickness + air_gap)" y2="SCALE_UP*(scint_thickness + mylar_thickness + air_gap)" z="SCALE_UP*(scint_height + mylar_thickness + air_gap)" lunit= "mm"/>
+    <tube name = "scaled_scint_bottom_curve" rmin="0" rmax="SCALE_DOWN*635" z="20" deltaphi="6.28318530718" startphi="0" aunit="rad" lunit= "mm"/>
+
+    <!-- This subtraction creates a curved bottom for the scintillator wrapper by subtracting	the disk shape from the scintillator solid -->
+    <subtraction name="scint_sol_mylar_1_bottom_curved">
+    <first ref="scint_sol_mylar_1"/>
+    <second ref="scint_bottom_curve"/>
+    <position name="scint_sol_mylar_bottom_curved_solid_subtraction_position1"
+	      x="0.0"
+	      y="0.0"
+	      z="-scint_height/2 - 614.512 - mylar_thickness - air_gap"/>
+    <rotation name ="scint_sol_mylar_bottom_curved_solid_subtraction_rot1" unit="deg" x="90"/>
+    </subtraction>
+
+<!-- Create a scaled scint_sol_mylar_1_bottom_curved -->
+    <subtraction name="scaled_scint_sol_mylar_1_bottom_curved">
+    <first ref="scaled_scint_sol_mylar_1"/>
+    <second ref="scaled_scint_bottom_curve"/>
+    <position name="scaled_scint_sol_mylar_bottom_curved_solid_subtraction_position1"
+	      x="0.0"
+	      y="0.0"
+	      z="-scint_height/2 - 614.512 - mylar_thickness - air_gap"/>
+    <rotation name ="scaled_scint_sol_mylar_bottom_curved_solid_subtraction_rot1" unit="deg" x="90"/>
+    </subtraction>
+    
+    <!-- This subtraction creates a hollow space for the scintillator by subtracting the scintillator solid + air_gap -->
+    <subtraction name="scint_sol_mylar_2">
+    <first ref="scint_sol_mylar_1_bottom_curved"/>
+    <second ref="scint_sol_mylar_1_1"/>
+    <position name="scint_sol_mylar_solid_subtraction_position1"
+	      x="0.0"
+	      y="0.0"
+	      z="0.0"/>
+    </subtraction>	
+
+     <!-- We need to clear to top of the wrapping where light guide is glued to the scintillator. So to subtract this top of the wrap we use this box with exact size as the top of the wrap solid scint_sol_mylar_2 -->
+    <box name = "scint_top_sub_sol" x= "scint_top_width + mylar_thickness + mylar_thickness" y= "scint_thickness + mylar_thickness + mylar_thickness" z= "mylar_thickness + mylar_thickness" lunit= "mm"/>
+
+    <!-- This subtraction creates the hollow space for the scintillator with top of the wrap now removed. If we don't do this light guide will overlap with the mylar wrapping   -->
+    <subtraction name="scint_sol_mylar_solid">
+    <first ref="scint_sol_mylar_2"/>
+    <second ref="scint_top_sub_sol"/>
+    <position name="scint_sol_mylar_solid_subtraction_position2"
+	      x="0.0"
+	      y="0.0"
+	      z="scint_height/2 + mylar_thickness + air_gap"/>
+    </subtraction>
+  
+
+
+    <!-- WLS fibers -->
+    <tube name="wls_fiber_tube_sol" rmin="Fiber_rmin" rmax="Fiber_rmax" z="WLS_length" deltaphi="360.0" startphi="0.0" aunit="deg" lunit="mm"/>
+    <tube name="wls_clad1_tube_sol" rmin="Clad1_rmin" rmax="Clad1_rmax" z="WLS_length" deltaphi="360.0" startphi="0.0" aunit="deg" lunit="mm"/>
+    <tube name="wls_clad2_tube_sol" rmin="Clad2_rmin" rmax="Clad2_rmax" z="WLS_length" deltaphi="360.0" startphi="0.0" aunit="deg" lunit="mm"/>
+    <tube name="wls_housing_tube_sol" rmin="Clad2_rmin" rmax="Clad2_rmax" z="WLS_length+10" deltaphi="360.0" startphi="0.0" aunit="deg" lunit="mm"/>
+
+    <!-- Light guide / PMT surfaces -->
+    <box name="lguide_sol" x="scint_top_width" y="scint_thickness" z="lguide_height" lunit="mm"/>
+    <box name="scaled_lguide_sol" x="SCALE_UP*(scint_top_width)" y="SCALE_UP*(scint_thickness)" z="SCALE_UP*(lguide_height)" lunit="mm"/>
+    <box name="pmt_sol" x="15" y="scint_thickness" z="WLS_det_thickness" lunit="mm"/>
+
+    <tube name="wls_pmt_disk_sol" rmin="Clad2_rmin" rmax="5" z="WLS_det_thickness" deltaphi="360.0" startphi="0.0" aunit="deg" lunit="mm"/>
+    <tube name="sens_det_sol" rmin="Clad2_rmin" rmax="Clad2_rmax" z="WLS_det_thickness" deltaphi="360.0" startphi="0.0" aunit="deg" lunit="mm"/>
+
+    
+    <!-- Create union of scaled scint_sol_mylar_1_bottom_curved and scaled lguide_sol_mylar_1 This will house the scint+lguide+pmt   rmax="Clad2_rmax"-->
+
+     <union name="scaled_scint_lguide_sol" >
+            <first ref="scaled_scint_sol_mylar_1_bottom_curved"/>
+            <second ref="scaled_lguide_sol"/>
+            <rotation name ="scaled_scint_lguide_sol_union_rot1" unit="deg" x="180"/>
+            <position name="scaled_scint_lguide_sol_union_pos" x="0" y="0" z="SCALE_UP*(scint_height/2+lguide_height/2)"/>
+            
+     </union>
+
+    <!-- Optical surfaces -->
+    <opticalsurface name="Mylar_surface"
+                    model="glisur" finish="polishedlumirrorair" type="dielectric_metal" value="1.0">
+      <property name="REFLECTIVITY" ref="REFLECTIVITY_MYLAR"/>
+    </opticalsurface>
+
+    <opticalsurface name="Lucite_surface"
+                    model="unified" finish="PolishedFrontPainted" type="dielectric_dielectric" value="1.00">
+      <property name="RINDEX" ref="RINDEX_LUCITE_surf"/>
+      <property name="SPECULARLOBECONSTANT"  ref="SPECLOBE_LUCITE"/>
+      <property name="SPECULARSPIKECONSTANT" ref="SPECSPIKE_LUCITE"/>
+      <property name="BACKSCATTERCONSTANT"   ref="BACKSCATTER_LUCITE"/>
+    </opticalsurface>
+
+    <opticalsurface name="EJ200_polsurf"
+                    model="unified" finish="polished" type="dielectric_dielectric" value="1.0">
+      <property name="REFLECTIVITY" ref="REFLECTIVITY_EJ200"/>
+      <property name="SPECULARLOBECONSTANT"  ref="SPECLOBE_EJ200"/>
+      <property name="SPECULARSPIKECONSTANT" ref="SPECSPIKE_EJ200"/>
+      <property name="BACKSCATTERCONSTANT"   ref="BACKSCATTER_EJ200"/>
+    </opticalsurface>
+
+    <opticalsurface name="EJ200_grosurf"
+                    model="unified" finish="ground" type="dielectric_dielectric" value="1.0">
+      <property name="REFLECTIVITY" ref="REFLECTIVITY_EJ200"/>
+      <property name="SPECULARLOBECONSTANT"  ref="SPECLOBE_EJ200"/>
+      <property name="SPECULARSPIKECONSTANT" ref="SPECSPIKE_EJ200"/>
+      <property name="BACKSCATTERCONSTANT"   ref="BACKSCATTER_EJ200"/>
+    </opticalsurface>
+
+    <opticalsurface name="CsPhotocathode_surface"
+                    model="glisur" finish="polishedlumirrorair" type="dielectric_metal" value="1.0">
+      <property name="REFLECTIVITY" ref="REFLECTIVITY_CATHODE"/>
+      <property name="EFFICIENCY"   ref="EFFICIENCY_CATHODE"/>
+    </opticalsurface>
+
+  </solids>
+
+  <structure>
+
+    <volume name="wls_fib_log">
+      <solidref ref="wls_fiber_tube_sol"/>
+      <materialref ref="PMMA"/>
+      <auxiliary auxtype="Color" auxvalue="cyan"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+    </volume>
+
+    <volume name="wls_clad1_log">
+      <solidref ref="wls_clad1_tube_sol"/>
+      <materialref ref="Pethylene1"/>
+
+      <physvol name="wls_fib_phys_in_clad1">
+        <volumeref ref="wls_fib_log"/>
+        <position name="wls_fiber_log_pos_in_clad1" x="0.0" y="0.0" z="0.0"/>
+      </physvol>
+
+      <auxiliary auxtype="Color" auxvalue="yellow"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+    </volume>
+
+    <volume name="wls_clad2_log">
+      <solidref ref="wls_clad2_tube_sol"/>
+      <materialref ref="Pethylene2"/>
+
+      <physvol name="wls_clad1_phys_in_clad2">
+        <volumeref ref="wls_clad1_log"/>
+        <position name="wls_clad1_log_pos_in_clad2" x="0.0" y="0.0" z="0.0"/>
+      </physvol>
+
+      <auxiliary auxtype="Color" auxvalue="white"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+    </volume>
+
+  
+    <volume name="wls_pmt1_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="blue"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1001"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/> 
+    </volume> 	
+    <skinsurface name="wls_pmt1_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt1_log"/>
+    </skinsurface>
+
+ <volume name="wls_pmt2_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="red"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1002"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/> 
+    </volume> 	
+    <skinsurface name="wls_pmt2_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt2_log"/>
+    </skinsurface>
+    
+     <volume name="wls_pmt3_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="blue"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1003"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/> 
+    </volume> 	
+    <skinsurface name="wls_pmt3_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt3_log"/>
+    </skinsurface>
+
+    <volume name="wls_pmt4_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="red"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1004"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/> 
+    </volume> 	
+    <skinsurface name="wls_pmt4_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt4_log"/>
+    </skinsurface>
+    
+     <volume name="wls_pmt5_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="blue"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1005"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+    <skinsurface name="wls_pmt5_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt5_log"/>
+    </skinsurface>
+
+  <volume name="wls_pmt6_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="red"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1006"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+    <skinsurface name="wls_pmt6_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt6_log"/>
+    </skinsurface>
+    
+    <volume name="wls_pmt7_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="blue"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1007"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+    <skinsurface name="wls_pmt7_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt7_log"/>
+    </skinsurface>
+
+    <volume name="wls_pmt8_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="red"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1008"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+    <skinsurface name="wls_pmt8_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt8_log"/>
+    </skinsurface>
+    
+     <volume name="wls_pmt9_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="blue"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1009"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+    <skinsurface name="wls_pmt9_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt9_log"/>
+    </skinsurface>
+
+   <volume name="wls_pmt10_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="red"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1010"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+    <skinsurface name="wls_pmt10_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt10_log"/>
+    </skinsurface>
+ 
+  <volume name="wls_pmt11_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="blue"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1011"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+    <skinsurface name="wls_pmt11_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt11_log"/>
+    </skinsurface>
+    
+     <volume name="wls_pmt12_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="red"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1012"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+    <skinsurface name="wls_pmt12_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt12_log"/>
+    </skinsurface>
+
+  <volume name="wls_pmt13_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="blue"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1013"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+    <skinsurface name="wls_pmt13_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt13_log"/>
+    </skinsurface>
+
+  <volume name="wls_pmt14_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="red"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1014"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+    <skinsurface name="wls_pmt14_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt14_log"/>
+    </skinsurface>
+
+   <volume name="wls_pmt15_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="blue"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1015"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+    <skinsurface name="wls_pmt15_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt15_log"/>
+    </skinsurface>
+
+ <volume name="wls_pmt16_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="wls_pmt_disk_sol"/>
+      <auxiliary auxtype="Color" auxvalue="red"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="1016"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+    <skinsurface name="wls_pmt16_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="wls_pmt16_log"/>
+    </skinsurface>
+<!-- ... (keep your wls_pmt1_log through wls_pmt16_log blocks exactly as-is) ... -->
+
+    <volume name="scint_base_log">
+      <materialref ref="PLASTIC_SC_VINYLTOLUENE"/>
+      <solidref ref="scint_sol_bottom_curved"/>
+      <auxiliary auxtype="Color" auxvalue="blue"/>
+    </volume>
+
+    <skinsurface name="scint_base_log_skin" surfaceproperty="EJ200_polsurf">
+      <volumeref ref="scint_base_log"/>
+    </skinsurface>
+
+    <volume name="scint_nested_log">
+      <materialref ref="PLASTIC_SC_VINYLTOLUENE"/>
+      <solidref ref="NestedScint_wit_groove"/>
+      <auxiliary auxtype="Color" auxvalue="blue"/>
+    </volume>
+
+    <skinsurface name="scint_nested_log_skin" surfaceproperty="EJ200_grosurf">
+      <volumeref ref="scint_nested_log"/>
+    </skinsurface>
+
+    <volume name="scint_mylar_log">
+      <materialref ref="Mylar"/>
+      <solidref ref="scint_sol_mylar_solid"/>
+      <auxiliary auxtype="Color" auxvalue="yellow"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+    </volume>
+
+    <skinsurface name="scint_mylar_log_skin" surfaceproperty="Mylar_surface">
+      <volumeref ref="scint_mylar_log"/>
+    </skinsurface>
+
+    <volume name="pmt_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="pmt_sol"/>
+      <auxiliary auxtype="Color" auxvalue="red"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="10"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+
+    <skinsurface name="pmt_log_skin" surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="pmt_log"/>
+    </skinsurface>
+
+    <volume name="scint_front_sd_log">
+      <materialref ref="Air"/>
+      <solidref ref="scint_front_sens_sol"/>
+      <auxiliary auxtype="Color" auxvalue="cyan"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="10000"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+
+    <volume name="trig_scint_log">
+      <materialref ref="Air"/>
+      <solidref ref="scaled_scint_lguide_sol"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.1"/>
+
+      <!-- Big Base scintillator Placement -->
+      <physvol name="scint_base_phys">
+        <volumeref ref="scint_base_log"/>
+        <position name="scint_base_pos" unit="mm" x="0" y="0" z="0"/>
+      </physvol>
+
+    <!-- ========================= -->
+<!-- 8 slanted nested slabs + fibers (A..H) -->
+<!-- Use x_mid and rotY about Y-axis, flipping is done about X-axis -->
+<!-- ========================= -->
+
+<!-- ====== A ====== -->
+
+<physvol name="scint_nested_phys_A">
+  <volumeref ref="scint_nested_log"/>
+  <position name="scint_nested_pos_A" unit="mm"
+            x="-207.526" y="scint_thickness/2-nested_scint_thickness-0.05" z="0"/>
+  <rotationref ref="rotY_A"/>
+</physvol>
+
+<physvol name="wls_clad2_phys_A">
+  <volumeref ref="wls_clad2_log"/>
+  <position name="wls_clad2_pos_A" unit="mm"
+            x="-207.526" y="scint_thickness/2-nested_scint_thickness/2-0.05" z="0"/>
+  <rotationref ref="rotY_A"/>
+</physvol>
+
+
+<physvol name="wls_pmt_top_phys_A">
+  <volumeref ref="wls_pmt1_log"/>
+  <position name="wls_pmt_top_pos_A" unit="mm"
+            x="-207.526"
+            y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="delta_end*cos(theta_A*deg)"/>   
+           <rotationref ref="rotY_A"/>
+</physvol>
+
+
+
+<physvol name="wls_pmt_bottom_phys_A">
+  <volumeref ref="wls_pmt2_log"/>
+  <position name="wls_pmt_bottom_pos_A" unit="mm"
+            x="-207.526 - delta_end*sin(theta_A*deg)"
+            y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="0 - delta_end*cos(theta_A*deg)"/>
+  <rotationref ref="rotY_A"/>
+</physvol>
+
+<!-- ====== B ====== -->
+<physvol name="scint_nested_phys_B">
+  <volumeref ref="scint_nested_log"/>
+  <position name="scint_nested_pos_B" unit="mm"
+            x="-148.233" y="scint_thickness/2-nested_scint_thickness-0.05" z="0"/>
+  <rotationref ref="rotY_B"/>
+</physvol>
+
+<physvol name="wls_clad2_phys_B">
+  <volumeref ref="wls_clad2_log"/>
+  <position name="wls_clad2_pos_B" unit="mm"
+            x="-148.233" y="scint_thickness/2-nested_scint_thickness/2-0.05" z="0"/>
+  <rotationref ref="rotY_B"/>
+</physvol>
+
+<physvol name="wls_pmt_top_phys_B">
+  <volumeref ref="wls_pmt3_log"/>
+  <position name="wls_pmt_top_pos_B" unit="mm"
+            x="-148.233" y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="WLS_length/2+WLS_det_thickness/2"/>
+  <rotationref ref="rotY_B"/>
+</physvol>
+
+<physvol name="wls_pmt_bottom_phys_B">
+  <volumeref ref="wls_pmt4_log"/>
+  <position name="wls_pmt_bottom_pos_B" unit="mm"
+            x="-148.233" y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="-WLS_length/2-WLS_det_thickness/2"/>
+  <rotationref ref="rotY_B"/>
+</physvol>
+
+<!-- ====== C ====== -->
+<physvol name="scint_nested_phys_C">
+  <volumeref ref="scint_nested_log"/>
+  <position name="scint_nested_pos_C" unit="mm"
+            x="-88.940" y="scint_thickness/2-nested_scint_thickness-0.05" z="0"/>
+  <rotationref ref="rotY_C"/>
+</physvol>
+
+<physvol name="wls_clad2_phys_C">
+  <volumeref ref="wls_clad2_log"/>
+  <position name="wls_clad2_pos_C" unit="mm"
+            x="-88.940" y="scint_thickness/2-nested_scint_thickness/2-0.05" z="0"/>
+  <rotationref ref="rotY_C"/>
+</physvol>
+
+<physvol name="wls_pmt_top_phys_C">
+  <volumeref ref="wls_pmt5_log"/>
+  <position name="wls_pmt_top_pos_C" unit="mm"
+            x="-88.940" y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="WLS_length/2+WLS_det_thickness/2"/>
+  <rotationref ref="rotY_C"/>
+</physvol>
+
+<physvol name="wls_pmt_bottom_phys_C">
+  <volumeref ref="wls_pmt6_log"/>
+  <position name="wls_pmt_bottom_pos_C" unit="mm"
+            x="-88.940" y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="-WLS_length/2-WLS_det_thickness/2"/>
+  <rotationref ref="rotY_C"/>
+</physvol>
+
+<!-- ====== D ====== -->
+<physvol name="scint_nested_phys_D">
+  <volumeref ref="scint_nested_log"/>
+  <position name="scint_nested_pos_D" unit="mm"
+            x="-29.647" y="scint_thickness/2-nested_scint_thickness-0.05" z="0"/>
+  <rotationref ref="rotY_D"/>
+</physvol>
+
+<physvol name="wls_clad2_phys_D">
+  <volumeref ref="wls_clad2_log"/>
+  <position name="wls_clad2_pos_D" unit="mm"
+            x="-29.647" y="scint_thickness/2-nested_scint_thickness/2-0.05" z="0"/>
+ <rotationref ref="rotY_D"/>
+</physvol>
+
+<physvol name="wls_pmt_top_phys_D">
+  <volumeref ref="wls_pmt7_log"/>
+  <position name="wls_pmt_top_pos_D" unit="mm"
+            x="-29.647 + delta_end*sin(theta_D*deg)"
+            y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="delta_end*cos(theta_D*deg)"/>
+  <rotationref ref="rotY_D"/>
+</physvol>
+
+<physvol name="wls_pmt_bottom_phys_D">
+  <volumeref ref="wls_pmt8_log"/>
+  <position name="wls_pmt_bottom_pos_D" unit="mm"
+            x="-29.647 - delta_end*sin(theta_D*deg)"
+            y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="0 - delta_end*cos(theta_D*deg)"/>
+  <rotationref ref="rotY_D"/>
+</physvol>
+
+
+<!-- ====== E ====== -->
+
+<physvol name="scint_nested_phys_E">
+  <volumeref ref="scint_nested_log"/>
+  <position name="scint_nested_pos_E" unit="mm"
+            x="29.647" y="scint_thickness/2-nested_scint_thickness-0.05" z="0"/>
+  <rotationref ref="rotY_E"/>
+</physvol>
+
+<physvol name="wls_clad2_phys_E">
+  <volumeref ref="wls_clad2_log"/>
+  <position name="wls_clad2_pos_E" unit="mm"
+            x="29.647" y="scint_thickness/2-nested_scint_thickness/2-0.05" z="0"/>
+  <rotationref ref="rotY_E"/>
+</physvol>
+
+<physvol name="wls_pmt_top_phys_E">
+  <volumeref ref="wls_pmt9_log"/>
+  <position name="wls_pmt_top_pos_E" unit="mm"
+            x="29.647" y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="WLS_length/2+WLS_det_thickness/2"/>
+  <rotationref ref="rotY_E"/>
+</physvol>
+
+<physvol name="wls_pmt_bottom_phys_E">
+  <volumeref ref="wls_pmt10_log"/>
+  <position name="wls_pmt_bottom_pos_E" unit="mm"
+            x="29.647" y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="-WLS_length/2-WLS_det_thickness/2"/>
+  <rotationref ref="rotY_E"/>
+</physvol>
+
+<!-- ====== F ====== -->
+<physvol name="scint_nested_phys_F">
+  <volumeref ref="scint_nested_log"/>
+  <position name="scint_nested_pos_F" unit="mm"
+            x="88.940" y="scint_thickness/2-nested_scint_thickness-0.05" z="0"/>
+  <rotationref ref="rotY_F"/>
+</physvol>
+
+<physvol name="wls_clad2_phys_F">
+  <volumeref ref="wls_clad2_log"/>
+  <position name="wls_clad2_pos_F" unit="mm"
+            x="88.940" y="scint_thickness/2-nested_scint_thickness/2-0.05" z="0"/>
+  <rotationref ref="rotY_F"/>
+</physvol>
+
+<physvol name="wls_pmt_top_phys_F">
+  <volumeref ref="wls_pmt11_log"/>
+  <position name="wls_pmt_top_pos_F" unit="mm"
+            x="88.940" y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="WLS_length/2+WLS_det_thickness/2"/>
+  <rotationref ref="rotY_F"/>
+</physvol>
+
+<physvol name="wls_pmt_bottom_phys_F">
+  <volumeref ref="wls_pmt12_log"/>
+  <position name="wls_pmt_bottom_pos_F" unit="mm"
+            x="88.940" y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="-WLS_length/2-WLS_det_thickness/2"/>
+  <rotationref ref="rotY_F"/>
+</physvol>
+
+<!-- ====== G ====== -->
+<physvol name="scint_nested_phys_G">
+  <volumeref ref="scint_nested_log"/>
+  <position name="scint_nested_pos_G" unit="mm"
+            x="148.233" y="scint_thickness/2-nested_scint_thickness-0.05" z="0"/>
+  <rotationref ref="rotY_G"/>
+</physvol>
+
+<physvol name="wls_clad2_phys_G">
+  <volumeref ref="wls_clad2_log"/>
+  <position name="wls_clad2_pos_G" unit="mm"
+            x="148.233" y="scint_thickness/2-nested_scint_thickness/2-0.05" z="0"/>
+  <rotationref ref="rotY_G"/>
+</physvol>
+
+<physvol name="wls_pmt_top_phys_G">
+  <volumeref ref="wls_pmt13_log"/>
+  <position name="wls_pmt_top_pos_G" unit="mm"
+            x="148.233" y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="WLS_length/2+WLS_det_thickness/2"/>
+  <rotationref ref="rotY_G"/>
+</physvol>
+
+<physvol name="wls_pmt_bottom_phys_G">
+  <volumeref ref="wls_pmt14_log"/>
+  <position name="wls_pmt_bottom_pos_G" unit="mm"
+            x="148.233" y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="-WLS_length/2-WLS_det_thickness/2"/>
+  <rotationref ref="rotY_G"/>
+</physvol>
+
+<!-- ====== H ====== -->
+<physvol name="scint_nested_phys_H">
+  <volumeref ref="scint_nested_log"/>
+  <position name="scint_nested_pos_H" unit="mm"
+            x="207.526" y="scint_thickness/2-nested_scint_thickness-0.05" z="0"/>
+  <rotationref ref="rotY_H"/>
+</physvol>
+
+<physvol name="wls_clad2_phys_H">
+  <volumeref ref="wls_clad2_log"/>
+  <position name="wls_clad2_pos_H" unit="mm"
+            x="207.526" y="scint_thickness/2-nested_scint_thickness/2-0.05" z="0"/>
+  <rotationref ref="rotY_H"/>
+</physvol>
+
+<physvol name="wls_pmt_top_phys_H">
+  <volumeref ref="wls_pmt15_log"/>
+  <position name="wls_pmt_top_pos_H" unit="mm"
+            x="207.526" y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="WLS_length/2+WLS_det_thickness/2"/>
+  <rotationref ref="rotY_H"/>
+</physvol>
+
+<physvol name="wls_pmt_bottom_phys_H">
+  <volumeref ref="wls_pmt16_log"/>
+  <position name="wls_pmt_bottom_pos_H" unit="mm"
+            x="207.526" y="scint_thickness/2-nested_scint_thickness/2-0.05"
+            z="-WLS_length/2-WLS_det_thickness/2"/>
+  <rotationref ref="rotY_H"/>
+</physvol>
+
+
+     <!-- Placing the overall front thin slice sensitive detector at the frontal part of the scintillator i.e +ve y side -->
+      <physvol name="scint_front_sens_phys">
+        <volumeref ref="scint_front_sd_log"/>
+        <position name="scint_front_sens_pos" unit="mm" x="0" y="-5.2" z="0"/>
+      </physvol>
+ 
+    <!--Need to check optical properties of the overall mylar wrap as this is absorbing too much optical photons   -->
+
+      <physvol name="scint_overallmylar_phys">
+        <volumeref ref="scint_mylar_log"/>
+        <position name="scint_mylar_pos" unit="mm" x="0" y="0" z="0"/>
+      </physvol>
+
+    </volume>
+
+  </structure>
+
+  <setup name="Default" version="1.0">
+    <world ref="trig_scint_log"/>
+  </setup>
+
+</gdml>
+

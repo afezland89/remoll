@@ -1,0 +1,353 @@
+<?xml version="1.0" encoding="UTF-8"  ?>
+
+<!DOCTYPE gdml [
+  <!ENTITY materials SYSTEM "trigscintMaterials.xml">
+  <!ENTITY matrices SYSTEM "trigscintMatrices.xml">
+]>
+
+<gdml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://service-spi.web.cern.ch/service-spi/app/releases/GDML/schema/gdml.xsd">
+
+  <define> 
+<!-- <position name="v1" x ="238.63" y="0" z="278"  lunit="mm"/> 
+<position name="v2" x ="-238.63" y="0" z="278" lunit="mm"/>
+<position name="v3" x="0" y="0" z="600" lunit="mm"/>
+
+<position name="v4" x ="138.63" y="0" z="178"  lunit="mm"/> 
+<position name="v5" x ="-138.63" y="0" z="178" lunit="mm"/>
+<position name="v6" x="0" y="0" z="600" lunit="mm"/>  -->
+
+<quantity name="scint_height" type="length" value="502.6" unit="mm"/>
+<quantity name="scint_top_width" type="length" value="534.9" unit="mm"/>
+<quantity name="scint_bottom_width" type="length" value="298.2" unit="mm"/>
+<quantity name="scint_thickness" type="length" value="10" unit="mm"/>
+<quantity name="front_SD_thickness" type="length" value="0.01" unit="mm"/>
+ <constant name="scint_fudicial_acceptance" value="0.999"/>
+
+<quantity name="mylar_thickness" type="length" value="0.10" unit="mm"/>
+<quantity name="lguide_height" type="length" value="350" unit="mm"/> <!-- 700 -->
+<quantity name="location_curved_disk_from_scint_bottom" value="614.512" unit="mm"/> 
+<quantity name= "Tic" type = "tickness" value = "10" unit = "mm"/>
+
+
+<quantity name="mylar_scint_airgap" type="length" value="0.05" unit="mm"/>
+
+&matrices;
+  </define>
+
+&materials;
+
+  <solids>
+
+    <box lunit="mm" name="world_solid"
+	 x="5000"
+	 y="5000"
+	 z="2000"/>
+    
+    <!--Create the scintillator -->
+    <trd name = "scint_sol"  x1="scint_bottom_width" x2="scint_top_width" y1="scint_thickness" y2="scint_thickness" z="scint_height" lunit= "mm"/>
+
+    <tube name = "scint_bottom_curve" rmin="0" rmax="635" z="20" deltaphi="6.28318530718" startphi="0" aunit="rad" lunit= "mm"/>
+
+
+<!--Create the scintillator front sens det -->
+    <trd name = "scint_front_sens_sol"  x1="scint_bottom_width*scint_fudicial_acceptance" x2="scint_top_width*scint_fudicial_acceptance" y1="0.01" y2="0.01"     z="scint_height*scint_fudicial_acceptance" lunit= "mm"/>
+
+  <!-- To create a wrapping for the scintillator with  mylar_thickness we first create a solid-->
+    <trd name = "scint_sol_mylar_1"  x1="scint_bottom_width + mylar_thickness" x2="scint_top_width+mylar_thickness" y1="scint_thickness+mylar_thickness" y2="scint_thickness+mylar_thickness" z="scint_height+mylar_thickness" lunit= "mm"/>
+
+    <!-- This subtraction creates a curved bottom for the scintillator by subtracting the disk shape from the scintillator solid -->
+    <subtraction name="scint_sol_bottom_curved"> 				<!-- The inside main scintillator -->
+    <first ref="scint_sol"/>
+    <second ref="scint_bottom_curve"/>
+    <position name="scint_sol_bottom_curved_solid_subtraction_position1"
+	      x="0.0"
+	      y="0.0"
+	      z="-scint_height/2 - 614.512"/>
+    <rotation name ="scint_sol_bottom_curved_solid_subtraction_rot1" unit="deg" x="90"/>
+    </subtraction>
+
+<!-- Newly Insertion by YUSUFF AFEEZ OLUWATOBI for air gap creation between the scintillator and the wrapper-->
+	<trd name = "new_scint_sol"  x1="scint_bottom_width + mylar_scint_airgap" x2="scint_top_width + mylar_scint_airgap" y1="scint_thickness + mylar_scint_airgap" y2="scint_thickness+ mylar_scint_airgap" z="scint_height + mylar_scint_airgap" lunit= "mm"/>
+	
+	<subtraction name="new_scint_sol_bottom_curved"> 				<!-- The inside main scintillator increased in size -->
+   	 <first ref="new_scint_sol"/>
+    	<second ref="scint_bottom_curve"/>
+    	<position name="scint_sol_bottom_curved_solid_subtraction_position1"
+	     	 x="0.0"
+	     	 y="0.0"
+	      	 z="-scint_height/2 - 614.512"/>
+    	<rotation name = "scint_sol_bottom_curved_solid_subtraction_rot1" unit="deg" x="90"/>
+    	</subtraction>
+
+
+    <!-- This subtraction creates a curved bottom for the scintillator wrapping by subtracting the disk shape from the scintillator solid -->
+    <subtraction name="scint_sol_mylar_1_bottom_curved">
+    <first ref="scint_sol_mylar_1"/>
+    <second ref="scint_bottom_curve"/>
+    <position name="scint_sol_mylar_bottom_curved_solid_subtraction_position1"
+	      x="0.0"
+	      y="0.0"
+	      z="-scint_height/2 - 614.512-mylar_thickness"/>
+    <rotation name ="scint_sol_mylar_bottom_curved_solid_subtraction_rot1" unit="deg" x="90"/>
+    </subtraction>
+    
+    
+    <!--Create solid with same size as the  scintillator -->
+    <trd name = "scint_sub_sol"  x1="298.2" x2="534.9" y1="scint_thickness" y2="scint_thickness" z="502.6" lunit= "mm"/>
+    
+    <!-- This subtraction creates a hollow space for the scintillator by subtracting the scintillator solid with flat bottom-->
+<!--
+    <subtraction name="scint_sol_mylar_2">
+    <first ref="scint_sol_mylar_1"/>
+    <second ref="scint_sol"/>
+    <position name="scint_sol_mylar_solid_subtraction_position1"
+	      x="0.0"
+	      y="0.0"
+	      z="0.0"/>
+    </subtraction>
+-->
+
+    <!-- This subtraction creates a hollow space for the scintillator by subtracting the scintillator solid -->
+    <subtraction name="scint_sol_mylar_2">
+    <first ref="scint_sol_mylar_1_bottom_curved"/>
+    <second ref="new_scint_sol_bottom_curved"/>
+    <position name="scint_sol_mylar_solid_subtraction_position1"
+	      x="0.0"
+	      y="0.0"
+	      z="0.0"/>
+    </subtraction>	
+
+     <!-- We need to clear to top of the wrapping where light guide is glued to the scintillator. So to subtract this top of the wrap we use this box with exact size as the top of the wrap solid scint_sol_mylar_1 -->
+    <box name = "scint_top_sub_sol" x= "534.9 + mylar_thickness + mylar_thickness" y= "scint_thickness + mylar_thickness + mylar_thickness" z= "mylar_thickness + mylar_thickness" lunit= "mm"/>
+
+    <!-- This subtraction creates the hollow space for the scintillator with top of the wrap now removed. If we don't do this light guide will overlap with the mylar wrapping   -->
+    <subtraction name="scint_sol_mylar_solid">   <!-- Wrapper alone, called in the volume section -->
+    <first ref="scint_sol_mylar_2"/>
+    <second ref="scint_top_sub_sol"/>
+    <position name="scint_sol_mylar_solid_subtraction_position2"
+	      x="0.0"
+	      y="0.0"
+	      z="scint_height/2 + mylar_thickness"/>
+    </subtraction>
+
+    
+    <!--Create the light guide -->
+    <trd name = "lguide_sol" x1="51" x2="534.90" y1="scint_thickness" y2="scint_thickness" z="lguide_height" lunit= "mm"/>
+	
+	<!--For the Creation of air-gap YUSUFF AFEEZ -->
+	<trd name = "new_lguide_sol" x1="51 + mylar_scint_airgap" x2="534.90 + mylar_scint_airgap" y1="scint_thickness + mylar_scint_airgap" y2="scint_thickness +  mylar_scint_airgap" z="lguide_height + mylar_scint_airgap" lunit= "mm"/>
+    
+    <!--Create the mylar cover for light guide we first create a solid -->
+    <trd name = "lguide_sol_mylar_1" x1="51 + mylar_thickness" x2="534.90 + mylar_thickness" y1="scint_thickness+ mylar_thickness" y2="scint_thickness + mylar_thickness" z="lguide_height + mylar_thickness" lunit= "mm"/>
+
+    <trd name = "lguide_sol_sub" x1="51" x2="534.90" y1="scint_thickness" y2="scint_thickness" z="lguide_height + 4*mylar_thickness" lunit= "mm"/>
+
+ 
+
+        <!-- This subtraction creates a hollow space for the light guide mylar by subtracting the light guide solid -->
+    <subtraction name="lguide_sol_mylar_2">
+    <first ref="lguide_sol_mylar_1"/>
+    <second ref="new_lguide_sol"/>
+    <position name="lguide_sol_mylar_solid_subtraction_position1"
+	      x="0.0"
+	      y="0.0"
+	      z="0.0"/>
+    </subtraction>
+
+    <box name = "lguide_mylar_bot_sub_sol" x= "534.90 + mylar_thickness + mylar_thickness" y= "scint_thickness + mylar_thickness + mylar_thickness" z= "mylar_thickness + mylar_thickness + 0.1" lunit= "mm"/>
+
+    <subtraction name="lguide_sol_mylar_3">
+    <first ref="lguide_sol_mylar_2"/>
+    <second ref="lguide_mylar_bot_sub_sol"/>
+    <position name="lguide_sol_mylar_solid_subtraction_position2"
+	      x="0.0"
+	      y="0.0"
+	      z="lguide_height/2 + mylar_thickness/2"/>
+    </subtraction>
+
+    <box name = "lguide_mylar_top_sub_sol" x= "51 + mylar_thickness + mylar_thickness" y= "scint_thickness + mylar_thickness + mylar_thickness" z= "mylar_thickness + mylar_thickness + 0.1" lunit= "mm"/>
+
+    <subtraction name="lguide_sol_mylar">
+    <first ref="lguide_sol_mylar_3"/>
+    <second ref="lguide_mylar_top_sub_sol"/>
+    <position name="lguide_sol_mylar_solid_subtraction_position3"
+	      x="0.0"
+	      y="0.0"
+	      z="-1*lguide_height/2 - mylar_thickness/2"/>
+    </subtraction>
+
+    <!--Create the PMT surface -->
+    <box name = "pmt_sol" x= "51" y= "scint_thickness" z= "0.1" lunit= "mm"/>
+    
+    
+    
+      <!-- Optical surfaces definitions -->
+    
+    <opticalsurface name="Mylar_surface"
+                    model="glisur" finish="polishedlumirrorair" type="dielectric_metal" value="1.0">
+      <property name="REFLECTIVITY" ref="REFLECTIVITY_MYLAR"/>
+    </opticalsurface>
+
+   <opticalsurface name="Lucite_surface"
+      model="unified" finish="polished" type="dielectric_dielectric" value="1.0">
+      <property name="REFLECTIVITY" ref="REFLECTIVITY_EJ200"/>
+      <property name="SPECULARLOBECONSTANT"  ref="SPECLOBE_EJ200"/>
+      <property name="SPECULARSPIKECONSTANT" ref="SPECSPIKE_EJ200"/>
+      <property name="BACKSCATTERCONSTANT"   ref="BACKSCATTER_EJ200"/>
+    </opticalsurface>                
+	 
+    
+   <opticalsurface name="CsPhotocathode_surface"
+                    model="glisur" finish="polishedlumirrorair" type="dielectric_metal" value="1.0">
+      <property name="REFLECTIVITY" ref="REFLECTIVITY_CATHODE"/>
+      <property name="EFFICIENCY"   ref="EFFICIENCY_CATHODE"/>
+    </opticalsurface>
+    
+    <opticalsurface name="EJ200_polsurf"
+                    model="unified" finish="polished" type="dielectric_dielectric" value="1.0">
+      <property name="REFLECTIVITY" ref="REFLECTIVITY_EJ200"/>
+      <property name="SPECULARLOBECONSTANT"  ref="SPECLOBE_EJ200"/>
+      <property name="SPECULARSPIKECONSTANT" ref="SPECSPIKE_EJ200"/>
+      <property name="BACKSCATTERCONSTANT"   ref="BACKSCATTER_EJ200"/>
+    </opticalsurface>
+
+  </solids>
+
+
+
+
+  <structure>
+
+    <volume name="lguide_log">
+      <materialref ref="Lucite"/>
+      <solidref ref="lguide_sol"/>
+      <auxiliary auxtype="Color" auxvalue="White"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.7"/>
+    </volume>
+
+   <skinsurface name="lguide_log_skin" surfaceproperty="Lucite_surface">
+      <volumeref ref="lguide_log"/>
+    </skinsurface>
+
+
+    <volume name="scint_log">
+      <materialref ref="PLASTIC_SC_VINYLTOLUENE"/>
+      <solidref ref="scint_sol_bottom_curved"/> 
+      <auxiliary auxtype="Color" auxvalue="blue"/>
+    </volume>
+
+    <skinsurface name="scint_log_skin" surfaceproperty="EJ200_polsurf">
+      <volumeref ref="scint_log"/>
+    </skinsurface>
+
+
+     <volume name="scint_front_sd_log">
+      <materialref ref="Air"/>
+      <solidref ref="scint_front_sens_sol"/>
+      <auxiliary auxtype="Color" auxvalue="cyan"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="10000"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+    </volume>
+
+    <volume name="scint_mylar_log">
+      <materialref ref="G4_MYLAR"/> <!--G4_MYLAR G4_Al Mylar -->
+      <solidref ref="scint_sol_mylar_solid"/>
+      <auxiliary auxtype="Color" auxvalue="yellow"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+    </volume>
+
+
+    <skinsurface name="scint_mylar_log_skin"
+		 surfaceproperty="Mylar_surface">
+      <volumeref ref="scint_mylar_log"/>
+    </skinsurface>
+
+
+    <volume name="lguide_mylar_log">
+      <materialref ref="G4_MYLAR"/>
+      <solidref ref="lguide_sol_mylar"/>
+      <auxiliary auxtype="Color" auxvalue="yellow"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+    </volume>
+
+
+    <skinsurface name="lguide_mylar_log_skin"
+		 surfaceproperty="Mylar_surface">
+      <volumeref ref="lguide_mylar_log"/>
+    </skinsurface>
+
+
+   <volume name="pmt_log">
+      <materialref ref="CsPhotocathode"/>
+      <solidref ref="pmt_sol"/>
+      <auxiliary auxtype="Color" auxvalue="red"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.5"/>
+      <auxiliary auxtype="DetNo" auxvalue="10"/>
+      <auxiliary auxtype="DetType" auxvalue="opticalphoton"/>
+      <auxiliary auxtype="SensDet" auxvalue="PlaneDet"/>
+      
+    </volume> 	
+    <skinsurface name="pmt_log_skin"
+                 surfaceproperty="CsPhotocathode_surface">
+      <volumeref ref="pmt_log"/>
+    </skinsurface>
+
+    <volume name="trig_scint_log">
+      <materialref ref="Air"/> <!-- G4_Galactic -->
+      <solidref ref="world_solid"/>
+      <auxiliary auxtype="Alpha" auxvalue="0.1"/>
+         
+   
+    <physvol name="pmt_phys">
+    <volumeref ref="pmt_log"/>
+    <position name="pmt_pos" unit="mm" x="0" y="0" z="251.3+lguide_height+0.05"/>
+    </physvol>
+     
+    
+     
+    <physvol name="lguide_phys">
+    <volumeref ref="lguide_log"/>
+    <position name="lguide_pos" unit="mm" x="0" y="0" z="251.3+lguide_height/2"/>
+    <rotation name="lguide_flip" unit="deg" x="180"/>
+    </physvol>
+
+    
+      <physvol name="scint_phys">
+	<volumeref ref="scint_log"/>
+        <position name="front_pos" unit="mm" y= "0" z="0"/>
+        <!--rotation name ="front_rot" unit="deg" x ="90"/-->
+      </physvol>
+
+<!-- Placing the overall front thin slice sensitive detector at the frontal part of the scintillator i.e -ve y side -->
+      <physvol name="scint_front_sens_phys">
+        <volumeref ref="scint_front_sd_log"/>
+        <position name="scint_front_sens_pos" unit="mm" x="0" y="-5.2" z="0"/>
+        <!--rotation name ="front_rot" unit="deg" x ="90"/-->
+      </physvol>
+ 
+
+
+<!--Need to check optical properties of the mylar wrap as this is absorbing too much optical photons -->
+
+    <physvol name="scint_mylar_phys">
+	<volumeref ref="scint_mylar_log"/>
+        <position name="front_pos" unit="mm" y= "0" z="0"/>
+      </physvol>
+ 
+     <physvol name="lguide_mylar_phys">
+    <volumeref ref="lguide_mylar_log"/>
+    <position name="lguide_mylar_pos" unit="mm" x="0" y="0" z="251.3+lguide_height/2"/>
+     <rotation name ="front_rot" unit="deg" x ="180"/>
+    </physvol>
+    
+    </volume>
+
+  </structure>
+  
+  <setup name="Default" version="1.0">
+    <world ref="trig_scint_log"/>
+  </setup>
+  
+</gdml>
+

@@ -1,4 +1,4 @@
-// Run using (for example):
+// Run using:
 //   build/reroot -l -q 'analysis/trigscint/scint_pe.C("o_trigscint_moller_lg350mm_10k_pe.root")'
 
 void scint_pe(const TString& files)
@@ -12,94 +12,157 @@ void scint_pe(const TString& files)
   T->SetBranchAddress("hit", &hits);
   T->SetBranchAddress("part", &parts);
 
-  TH1F primary_e("primary_e","Primary electrons hitting the Scintillator; Momemtum (MeV)",500,500,9000);
-  TH1F primary_e_vx("primary_e_vx","Primary electrons hitting the Scintillator;Vertex X (mm)",300,-150,150);
-  TH1F primary_e_vy("primary_e_vy","Primary electrons hitting the Scintillator;Vertex Y (mm)",520,-260,260);
-  TH1F hpe("hpe","Photo-electrons on scintillator detector photo-cathode",100,0,100);
-  TH1F hpe_bottom("hpe_bottom","Photo-electrons on scintillator detector photo-cathode from bottom (-250 to -100 mm)",100,0,100);
-  TH1F hpe_center("hpe_center","Photo-electrons on scintillator detector photo-cathode from center (-100 to 100 mm)",100,0,100);
-  TH1F hpe_top("hpe_top","Photo-electrons on scintillator detector photo-cathode from top (100 to 250 mm)",30,0,60);
-  TH1F hpe_t("hpe_t","Photon arrival times on scintillator detector photo-cathode; drift time (ns)",200,0,1000);
-  TH1F hpe_t_bottom("hpe_t_bottom","Photon (-250 to -100 mm) arrival  times on scintillator detector photo-cathode; drift time (ns)",200,0,50);
-  //needs to find a way to separate hit times based on primary charge particle vertex
-  TH1F hpe_t_top("hpe_t_top","Photon (100 to 250 mm) arrival times on scintillator detector photo-cathode; drift time (ns)",200,0,50);
-  TH1F hpe_t_center("hpe_t_center","Photon  (-100 to 100 mm) arrival times on scintillator detector photo-cathode; drift time (ns)",200,0,50);
-  TH2F hpe_n("hpe_n","Number of events versus impact position on scintillator",20,-300,+300,20,-300,+300);
-  TH2F hpe_xy("hpe_xy","Photo-electrons versus impact position on scintillator",20,-300,+300,20,-300,+300);
+  TH1F primary_e("primary_e","Primary electrons hitting the Scintillator; Momentum (MeV)",500,500,9000);
+  TH1F primary_e_vx("primary_e_vx","Primary electrons hitting the Scintillator; Vertex X (mm)",300,-150,150);
+  TH1F primary_e_vy("primary_e_vy","Primary electrons hitting the Scintillator; Vertex Y (mm)",520,-260,260);
 
-  // Loop over events
+  TH1F hpe("hpe","Photo-electrons on PMT; PE count; Events",200,0,250);
+  TH1F hpe_bottom("hpe_bottom","Photo-electrons from bottom region (-250 to -100 mm); PE count; Events",200,0,250);
+  TH1F hpe_center("hpe_center","Photo-electrons from center region (-100 to 100 mm); PE count; Events",200,0,250);
+  TH1F hpe_top("hpe_top","Photo-electrons from top region (100 to 250 mm); PE count; Events",200,0,250);
+
+  TH1F hpe_t("hpe_t","Photon arrival times on PMT; drift time (ns); Photon counts",200,0,100);
+
+  TH2F hpe_n("hpe_n","Events with PE versus impact position; X (mm); Y (mm)",20,-300,+300,20,-300,+300);
+  TH2F hpe_xy("hpe_xy","Photo-electrons versus impact position; X (mm); Y (mm)",20,-300,+300,20,-300,+300);
+
+  TH1F hpe_5ns("hpe_5ns", "PE counts within 5 ns; PE count; Events", 200, 0, 100);
+  TH1F hpe_10ns("hpe_10ns", "PE counts within 10 ns; PE count; Events", 200, 0, 150);
+  TH1F hpe_15ns("hpe_15ns", "PE counts within 15 ns; PE count; Events", 200, 0, 200);
+  TH1F hpe_20ns("hpe_20ns", "PE counts within 20 ns; PE count; Events", 200, 0, 200);
+  TH1F hpe_total("hpe_total", "Total PE counts within 100 ns; PE count; Events", 200, 0, 250);
+
+  Int_t nevent = 0;
+  Int_t nScintHits = 0;
+  Int_t nEventsWithPE = 0;
+
   for (size_t iev = 0; iev < T->GetEntries(); iev++) {
     T->GetEntry(iev);
+    nevent++;
 
-    Int_t nlu = 0;
+    Int_t npe_5ns  = 0;
+    Int_t npe_10ns = 0;
+    Int_t npe_15ns = 0;
+    Int_t npe_20ns = 0;
+    Int_t npe_all  = 0;
+
     Int_t npe = 0;
-    
-    Double_t vx, vy,p;	
+    Double_t vx = 0, vy = 0, p = 0;
+
+    Bool_t kScintHit = kFALSE;
+
+    // First check whether the primary electron hit the scintillator sensitive detector
     for (size_t ihit = 0; ihit < hits->size(); ihit++) {
       remollGenericDetectorHit_t hit = hits->at(ihit);
 
-      // Count primary hits on detector at the moment no other detector is available in scint geometry
-      //if (hit.det == 10 && hit.trid == 1) {
-        //nlu++;
-      //}
-
-      // Count PE hits on photocathode
-      if (hit.det == 10 && hit.pid == 0) {
-	if (hit.t>=0 && hit.t<2000){
-        npe++;
-	hpe_t.Fill(hit.t);
-	}
+      if (hit.det == 10000 && hit.pid == 11 && hit.trid == 1) {
+        kScintHit = kTRUE;
+        nScintHits++;
+        break;
       }
     }
-    for (size_t ipart = 0; ipart < parts->size(); ipart++) {
-      remollEventParticle_t part = parts->at(ipart);
-      vx = part.vx;
-      vy = part.vy;
-      p = part.p;
-    }
 
-    //if (nlu > 0)
-    if (npe>0){
-    primary_e.Fill(p);
-    primary_e_vx.Fill(vx);
-    primary_e_vy.Fill(vy);
-    hpe.Fill(npe);
-    hpe_n.Fill(vx,vy);
-    hpe_xy.Fill(vx,vy,npe);
-    if (vy<-100 && vy>=-300){
-      hpe_bottom.Fill(npe);
-    }else if (vy<100 && vy>=-100){
-      hpe_center.Fill(npe);
-    }else if (vy<300 && vy>=100){
-      hpe_top.Fill(npe);
-    }
+    // Only count PMT PE for events that hit the scintillator
+    if (kScintHit) {
+      for (size_t ihit = 0; ihit < hits->size(); ihit++) {
+        remollGenericDetectorHit_t hit = hits->at(ihit);
+
+        if (hit.det == 10 && hit.pid == 0) {
+          if (hit.t >= 0 && hit.t < 100) {
+            npe++;
+            npe_all++;
+
+            if (hit.t <= 5)  npe_5ns++;
+            if (hit.t <= 10) npe_10ns++;
+            if (hit.t <= 15) npe_15ns++;
+            if (hit.t <= 20) npe_20ns++;
+
+            hpe_t.Fill(hit.t);
+          }
+        }
+      }
+
+      if (npe_all > 0) {
+        nEventsWithPE++;
+
+        hpe_5ns.Fill(npe_5ns);
+        hpe_10ns.Fill(npe_10ns);
+        hpe_15ns.Fill(npe_15ns);
+        hpe_20ns.Fill(npe_20ns);
+        hpe_total.Fill(npe_all);
+      }
+
+      for (size_t ipart = 0; ipart < parts->size(); ipart++) {
+        remollEventParticle_t part = parts->at(ipart);
+        vx = part.vx;
+        vy = part.vy;
+        p  = part.p;
+      }
+
+      if (npe > 0) {
+        primary_e.Fill(p);
+        primary_e_vx.Fill(vx);
+        primary_e_vy.Fill(vy);
+
+        hpe.Fill(npe);
+        hpe_n.Fill(vx,vy);
+        hpe_xy.Fill(vx,vy,npe);
+
+        if (vy < -100 && vy >= -300) {
+          hpe_bottom.Fill(npe);
+        } else if (vy < 100 && vy >= -100) {
+          hpe_center.Fill(npe);
+        } else if (vy < 300 && vy >= 100) {
+          hpe_top.Fill(npe);
+        }
+      }
     }
   }
-  std::cout << "AVG PE Whole Scint " << hpe.GetMean() << " " << hpe.GetMeanError() << std::endl;
-  std::cout << "AVG PE Bottom Scint " << hpe_bottom.GetMean() << " " << hpe_bottom.GetMeanError() << std::endl;
-  std::cout << "AVG PE center Scint " << hpe_center.GetMean() << " " << hpe_center.GetMeanError() << std::endl;
-  std::cout << "AVG PE Top Scint " << hpe_top.GetMean() << " " << hpe_top.GetMeanError() << std::endl;
-  /*
+
+  std::cout << "Total events " << nevent << std::endl;
+  std::cout << "Hits on the Scint " << nScintHits << std::endl;
+  std::cout << "Events with PE>0 " << nEventsWithPE << std::endl;
+  std::cout << "Events with PE=0 " << (nScintHits - nEventsWithPE) << std::endl;
+
+  std::cout << "Efficiency (PE>0 relative to scint hits) "
+            << 100.0*nEventsWithPE/nScintHits << std::endl;
+
+  std::cout << "Efficiency (PE>0 relative to total events) "
+            << 100.0*nEventsWithPE/nevent << std::endl;
+
+  std::cout << "AVG PE Whole Scint (PE>0) "
+            << hpe.GetMean() << " " << hpe.GetMeanError()
+            << " Events " << hpe.GetEntries() << std::endl;
+
+  std::cout << "AVG PE Bottom Scint "
+            << hpe_bottom.GetMean() << " " << hpe_bottom.GetMeanError() << std::endl;
+
+  std::cout << "AVG PE Center Scint "
+            << hpe_center.GetMean() << " " << hpe_center.GetMeanError() << std::endl;
+
+  std::cout << "AVG PE Top Scint "
+            << hpe_top.GetMean() << " " << hpe_top.GetMeanError() << std::endl;
+
   TCanvas c;
+
+  hpe_5ns.Draw();
+  c.SaveAs("./Simulation_Plots/TrigScint_lg/Timing_Window/pe_distribution_5ns.png");
+
+  hpe_10ns.Draw();
+  c.SaveAs("./Simulation_Plots/TrigScint_lg/Timing_Window/pe_distribution_10ns.png");
+
+  hpe_15ns.Draw();
+  c.SaveAs("./Simulation_Plots/TrigScint_lg/Timing_Window/pe_distribution_15ns.png");
+
+  hpe_20ns.Draw();
+  c.SaveAs("./Simulation_Plots/TrigScint_lg/Timing_Window/pe_distribution_20ns.png");
+
+  hpe_total.Draw();
+  c.SaveAs("./Simulation_Plots/TrigScint_lg/Timing_Window/pe_distribution_total.png");
+
   hpe.Draw();
-  c.SaveAs("tmp/full_shortlg_mylar_scint_pe.png");
-  hpe_bottom.Draw();
-  c.SaveAs("tmp/full_shortlg_mylar_scint_bottom_pe.png");
-  hpe_center.Draw();
-  c.SaveAs("tmp/full_shortlg_mylar_scint_center_pe.png");
-  hpe_top.Draw();
-  c.SaveAs("tmp/full_shortlg_mylar_scint_top_pe.png");
+  c.SaveAs("./Simulation_Plots/TrigScint_lg/Timing_Window/pe_distribution_total_event_PE.png");
+
   hpe_t.Draw();
-  c.SaveAs("tmp/full_shortlg_mylar_scint_pe_t.png");
-  hpe_n.Draw("colz");
-  c.SaveAs("tmp/full_shortlg_mylar_scint_pe_n.png");	
-  hpe_xy.Draw("colz");
-  c.SaveAs("tmp/full_shortlg_mylar_scint_pe_xy.png");
-  primary_e_vy.Draw();
-  c.SaveAs("tmp/full_shortlg_mylar_scint_primary_e_vy.png");
-  primary_e_vx.Draw();
-  c.SaveAs("tmp/full_shortlg_mylar_scint_primary_e_vx.png");
-  primary_e.Draw();
-  c.SaveAs("tmp/full_shortlg_mylar_scint_primary_e_p.png");
-  */
+  c.SaveAs("./Simulation_Plots/TrigScint_lg/Timing_Window/pe_arrival_time_all_events.png");
 }
